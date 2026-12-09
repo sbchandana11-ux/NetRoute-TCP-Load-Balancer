@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetRoute — Adaptive TCP Load Balancer</title>
+    <meta name="description" content="Live monitoring dashboard for the NetRoute TCP load balancer">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
+                <path d="M4 9h8l8 14h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M4 23h8l8-14h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+                <circle cx="6" cy="9" r="2.4" fill="currentColor"/>
+                <circle cx="6" cy="23" r="2.4" fill="currentColor"/>
+                <circle cx="26" cy="9" r="2.4" fill="currentColor"/>
+                <circle cx="26" cy="23" r="2.4" fill="currentColor"/>
+            </svg>
+        </div>
+        <div>
+            <h1>NetRoute</h1>
+            <p>Adaptive TCP Load Balancer</p>
+        </div>
+    </div>
+
+    <div class="topbar-status">
+        <span id="system-status" class="pill pill-neutral"><span class="dot"></span><span>Connecting</span></span>
+        <span class="topbar-divider"></span>
+        <div class="algorithm-control">
+            <label for="algorithm-select">Algorithm</label>
+            <select id="algorithm-select" aria-label="Load balancing algorithm">
+                <option value="ADAPTIVE">Adaptive</option>
+                <option value="ROUND_ROBIN">Round Robin</option>
+                <option value="LEAST_CONNECTIONS">Least Connections</option>
+            </select>
+        </div>
+        <div class="live-indicator" id="live-indicator" title="Dashboard refresh status">
+            <span class="live-dot"></span><span>Live</span>
+        </div>
+    </div>
+</header>
+
+<main class="layout">
+    <section class="kpi-grid" aria-label="System overview">
+        <article class="card kpi">
+            <p class="kpi-label">Listening port</p>
+            <p class="kpi-value" id="kpi-port">—</p>
+            <p class="kpi-sub" id="kpi-port-sub">TCP proxy</p>
+        </article>
+        <article class="card kpi">
+            <p class="kpi-label">Uptime</p>
+            <p class="kpi-value" id="kpi-uptime">—</p>
+            <p class="kpi-sub">since start</p>
+        </article>
+        <article class="card kpi">
+            <p class="kpi-label">Total connections</p>
+            <p class="kpi-value" id="kpi-total">—</p>
+            <p class="kpi-sub" id="kpi-total-sub">—</p>
+        </article>
+        <article class="card kpi">
+            <p class="kpi-label">Active connections</p>
+            <p class="kpi-value" id="kpi-active">—</p>
+            <p class="kpi-sub" id="kpi-active-sub">—</p>
+        </article>
+        <article class="card kpi">
+            <p class="kpi-label">Failed connections</p>
+            <p class="kpi-value kpi-danger" id="kpi-failed">—</p>
+            <p class="kpi-sub" id="kpi-failed-sub">setup failures</p>
+        </article>
+        <article class="card kpi">
+            <p class="kpi-label">Backend failures</p>
+            <p class="kpi-value kpi-info" id="kpi-failover">—</p>
+            <p class="kpi-sub" id="kpi-failover-sub">health-based removals</p>
+        </article>
+    </section>
+
+    <section class="panel" aria-labelledby="backends-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="backends-title">Backend servers</h2>
+                <p class="muted" id="backends-summary">Loading backend state…</p>
+            </div>
+            <div class="panel-actions">
+                <span class="legend"><span class="dot dot-green"></span>Healthy</span>
+                <span class="legend"><span class="dot dot-amber"></span>Recovering</span>
+                <span class="legend"><span class="dot dot-red"></span>Unhealthy</span>
+                <span class="legend"><span class="dot dot-gray"></span>Disabled</span>
+            </div>
+        </div>
+        <div id="backend-grid" class="backend-grid">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+        </div>
+        <form id="add-backend-form" class="add-backend-form" autocomplete="off">
+            <h3>Register a backend</h3>
+            <div class="form-grid">
+                <label>ID<input name="id" placeholder="backend-d" required pattern="[A-Za-z0-9_-]{1,40}" maxlength="40"></label>
+                <label>Name<input name="name" placeholder="Backend-D" required maxlength="80"></label>
+                <label>Host<input name="host" placeholder="localhost" value="localhost" required maxlength="255"></label>
+                <label>Port<input name="port" type="number" min="1" max="65535" placeholder="9004" required></label>
+                <label>Weight<input name="weight" type="number" min="1" max="1000" value="1" required></label>
+                <button type="submit" class="btn btn-primary">Add backend</button>
+            </div>
+            <p class="form-hint">New backends start in RECOVERING and receive traffic after passing the recovery threshold.</p>
+        </form>
+    </section>
+
+    <section class="charts-grid">
+        <article class="panel chart-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Traffic distribution</h2>
+                    <p class="muted">Connections handled per backend (real proxy counters)</p>
+                </div>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="traffic-chart" aria-label="Traffic distribution chart"></canvas>
+                <div id="traffic-empty" class="chart-empty hidden">No connections yet</div>
+            </div>
+            <div id="traffic-legend" class="traffic-legend"></div>
+        </article>
+
+        <article class="panel chart-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Health-check latency</h2>
+                    <p class="muted">TCP handshake time per check (ms)</p>
+                </div>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="latency-chart" aria-label="Health check latency chart"></canvas>
+            </div>
+        </article>
+    </section>
+
+    <section class="panel" aria-labelledby="connections-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="connections-title">Live connection monitor</h2>
+                <p class="muted">Active connections first, then the most recent completed connections</p>
+            </div>
+            <div class="panel-actions">
+                <span class="stat-inline"><strong id="connections-active">0</strong> active</span>
+                <span class="stat-inline"><strong id="connections-completed">0</strong> completed</span>
+                <span class="stat-inline">avg <strong id="connections-avg">0 ms</strong></span>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Client</th>
+                    <th>Backend</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                    <th>Messages</th>
+                    <th>Bytes</th>
+                    <th>Started</th>
+                </tr>
+                </thead>
+                <tbody id="connections-body">
+                <tr><td colspan="8" class="empty-row">Waiting for traffic…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="bottom-grid">
+        <article class="panel" aria-labelledby="health-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="health-title">Health monitoring</h2>
+                    <p class="muted" id="health-subtitle">TCP checks every —</p>
+                </div>
+                <span id="health-status" class="pill pill-neutral">—</span>
+            </div>
+            <div class="table-wrap compact">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Backend</th>
+                        <th>State</th>
+                        <th>Last check</th>
+                        <th>Latency</th>
+                        <th>Checks ✓ / ✗</th>
+                        <th>Availability</th>
+                    </tr>
+                    </thead>
+                    <tbody id="health-body">
+                    <tr><td colspan="6" class="empty-row">Waiting for health checks…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="panel" aria-labelledby="events-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="events-title">Event log</h2>
+                    <p class="muted">Newest events from the proxy engine</p>
+                </div>
+                <span class="stat-inline" id="events-count">0 events</span>
+            </div>
+            <ul id="events-list" class="event-list">
+                <li class="event-item empty">Waiting for events…</li>
+            </ul>
+        </article>
+    </section>
+
+    <section class="panel" aria-labelledby="algorithm-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="algorithm-title">Adaptive algorithm</h2>
+                <p class="muted">Active algorithm: <strong id="algorithm-active">—</strong></p>
+            </div>
+            <button id="refresh-button" class="btn btn-ghost" type="button">Refresh now</button>
+        </div>
+        <div class="formula-grid">
+            <div class="formula">
+                <p class="formula-label">Scoring formula</p>
+                <code>score = cw × (active ÷ weight) + lw × (latency ÷ baseline) + healthPenalty</code>
+                <p class="muted">The healthy backend with the lowest score wins. Ties rotate deterministically. Latency is the recent measured request/response RTT, falling back to health-check RTT.</p>
+            </div>
+            <div class="weights">
+                <div><span>Connection weight</span><strong id="weight-connection">—</strong></div>
+                <div><span>Latency weight</span><strong id="weight-latency">—</strong></div>
+                <div><span>Latency baseline</span><strong id="weight-baseline">—</strong></div>
+                <div><span>Health penalty</span><strong id="weight-penalty">—</strong></div>
+            </div>
+        </div>
+        <div class="demo-hint">
+            <strong>Demo tip:</strong> switch to Round Robin and refresh a few TCP connections to see an even A → B → C cycle.
+            Stop one backend to watch failover, then restart it to watch recovery.
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <span>NetRoute v1.0.0 · Java 21 · real TCP sockets · no simulated metrics</span>
+    <span id="footer-updated">—</span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/js/vendor/chart.umd.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

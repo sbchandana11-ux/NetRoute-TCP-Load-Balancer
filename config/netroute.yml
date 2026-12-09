@@ -1,0 +1,74 @@
+# =============================================================================
+# NetRoute example configuration
+# =============================================================================
+# This file is imported automatically when NetRoute is started from the project
+# root (see spring.config.import in src/main/resources/application.yml).
+# Edit it to change ports, backends, health-check timing and algorithm weights.
+# All values below are the built-in defaults, so deleting this file is safe.
+# =============================================================================
+
+server:
+  port: 8080
+
+netroute:
+  proxy:
+    # TCP port that clients connect to.
+    port: 7000
+    # Timeout for connecting to a backend (fast failover relies on this).
+    connect-timeout-ms: 2000
+    # Idle socket read timeout. 0 disables it. Bounds zombie connections.
+    client-idle-timeout-ms: 120000
+    # Thread pools. relay-threads must be >= 2 x max-concurrent-connections
+    # because every proxied connection uses two relay threads.
+    client-threads: 100
+    client-queue-capacity: 300
+    relay-threads: 400
+    relay-queue-capacity: 2000
+    max-concurrent-connections: 200
+    shutdown-grace-ms: 5000
+    buffer-size: 8192
+    # Count newline-delimited messages and measure RTT for the demo protocol.
+    # Forwarding is byte-for-byte either way; disable for binary protocols.
+    message-tracking-enabled: true
+
+  health:
+    # TCP health check every 3 seconds, 1 second connect timeout.
+    interval-ms: 3000
+    timeout-ms: 1000
+    # 3 consecutive failures -> UNHEALTHY
+    failure-threshold: 3
+    # 2 consecutive successes -> HEALTHY after recovery
+    recovery-threshold: 2
+    threads: 4
+    history-size: 120
+
+  balancing:
+    # ROUND_ROBIN | LEAST_CONNECTIONS | ADAPTIVE
+    algorithm: ADAPTIVE
+    adaptive:
+      connection-weight: 1.0
+      latency-weight: 1.0
+      latency-baseline-ms: 10.0
+      health-penalty: 100.0
+
+  # At least three demo backends are configured by default.
+  # They are started with scripts/start-backends.bat.
+  backends:
+    - id: backend-a
+      name: Backend-A
+      host: localhost
+      port: 9001
+      weight: 1
+      enabled: true
+    - id: backend-b
+      name: Backend-B
+      host: localhost
+      port: 9002
+      weight: 1
+      enabled: true
+    - id: backend-c
+      name: Backend-C
+      host: localhost
+      port: 9003
+      weight: 1
+      enabled: true

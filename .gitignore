@@ -1,0 +1,26 @@
+# Build output
+target/
+*.class
+
+# Logs and runtime state
+logs/
+*.log
+netroute.pid
+backend-demo/out/
+backend-demo/logs/
+backend-demo/run/
+
+# IDE / OS
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Maven wrapper downloads are kept, but temporary resolver data is not
+.mvn/wrapper/maven-wrapper.jar.tmp

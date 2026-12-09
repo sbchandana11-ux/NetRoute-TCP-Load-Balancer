@@ -1,0 +1,73 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: NetRoute
+  config:
+    # Optional external configuration. If present, its values override this file.
+    import: optional:file:./config/netroute.yml
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  jackson:
+    default-property-inclusion: non_null
+  web:
+    resources:
+      cache:
+        period: 0
+
+logging:
+  level:
+    root: INFO
+    com.netroute: INFO
+
+netroute:
+  proxy:
+    port: 7000
+    connect-timeout-ms: 2000
+    client-idle-timeout-ms: 120000
+    client-threads: 100
+    client-queue-capacity: 300
+    relay-threads: 400
+    relay-queue-capacity: 2000
+    max-concurrent-connections: 200
+    shutdown-grace-ms: 5000
+    buffer-size: 8192
+    message-tracking-enabled: true
+
+  health:
+    interval-ms: 3000
+    timeout-ms: 1000
+    failure-threshold: 3
+    recovery-threshold: 2
+    threads: 4
+    history-size: 120
+
+  balancing:
+    algorithm: ADAPTIVE
+    adaptive:
+      connection-weight: 1.0
+      latency-weight: 1.0
+      latency-baseline-ms: 10.0
+      health-penalty: 100.0
+
+  backends:
+    - id: backend-a
+      name: Backend-A
+      host: localhost
+      port: 9001
+      weight: 1
+      enabled: true
+    - id: backend-b
+      name: Backend-B
+      host: localhost
+      port: 9002
+      weight: 1
+      enabled: true
+    - id: backend-c
+      name: Backend-C
+      host: localhost
+      port: 9003
+      weight: 1
+      enabled: true
