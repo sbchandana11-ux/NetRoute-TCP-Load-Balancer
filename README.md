@@ -444,9 +444,9 @@ examiner wants a clean source-only archive, omit `target/` entirely and run
   ## 📸 Project Screenshots
 
 ### System Dashboard
-![NetRoute Dashboard](screenshots/dashboard.png)
+![NetRoute Dashboard](dashboard.png)
 
 ### Backend Health Monitoring
-![Backend Health](screenshots/backend-health.png)
+![Backend Health](backend-health.png)
 
 
