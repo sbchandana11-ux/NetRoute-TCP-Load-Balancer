@@ -27,7 +27,16 @@ incremented by an actual `accept()`, `read()`, `write()` or health-check `connec
   Backend-A    Backend-B    Backend-C
    :9001        :9002        :9003
 ```
+  ## 📸 Project Screenshots
 
+### System Dashboard
+![NetRoute Dashboard](dashboard.png)
+
+### Backend Health Monitoring
+![Backend Health](backend-health.png)
+
+###Graph
+![Graph Data](graph.png)
 ## Highlights
 
 - **Real TCP proxy** using `ServerSocket`, `Socket`, blocking `InputStream` /
@@ -441,13 +450,4 @@ examiner wants a clean source-only archive, omit `target/` entirely and run
 - Every accepted connection is finalized exactly once: metrics decrement, the
   backend active counter decrements, the record moves to the recent list, and the
   event log records the outcome.
-  ## 📸 Project Screenshots
 
-### System Dashboard
-![NetRoute Dashboard](dashboard.png)
-
-### Backend Health Monitoring
-![Backend Health](backend-health.png)
-
-###Graph
-![Graph Data](graph.png)
