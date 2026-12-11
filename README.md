@@ -441,3 +441,12 @@ examiner wants a clean source-only archive, omit `target/` entirely and run
 - Every accepted connection is finalized exactly once: metrics decrement, the
   backend active counter decrements, the record moves to the recent list, and the
   event log records the outcome.
+  ## 📸 Project Screenshots
+
+### System Dashboard
+![NetRoute Dashboard](screenshots/dashboard.png)
+
+### Backend Health Monitoring
+![Backend Health](screenshots/backend-health.png)
+
+
