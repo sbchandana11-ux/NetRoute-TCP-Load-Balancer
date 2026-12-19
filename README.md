@@ -12,7 +12,7 @@ incremented by an actual `accept()`, `read()`, `write()` or health-check `connec
 ```
               TCP clients
                    |
-                   |  localhost:7000
+                   |  
                    v
         +----------------------+
         |       NetRoute       |
